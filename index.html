@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Function Property Matrix</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg:           #0a0a0f;
+    --card:         #111120;
+    --card2:        #0e0e1c;
+    --border:       rgba(120,100,255,0.15);
+    --border-hi:    rgba(120,100,255,0.38);
+    --purple:       #7c6dfa;
+    --purple-light: #a89cff;
+    --purple-dim:   rgba(124,109,250,0.12);
+    --teal:         #2dd4bf;
+    --amber:        #f59e0b;
+    --rose:         #f43f5e;
+    --green:        #4ade80;
+    --sky:          #38bdf8;
+    --orange:       #fb923c;
+    --text:         #e8e6f0;
+    --text-dim:     #9994b8;
+    --text-muted:   #5a5578;
+    --grid-col:     rgba(100,80,220,0.08);
+    --f-display:    'DM Serif Display', serif;
+    --f-mono:       'DM Mono', monospace;
+    --f-ui:         'Syne', sans-serif;
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--f-ui);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(var(--grid-col) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-col) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background: radial-gradient(ellipse 80% 55% at 50% 0%, rgba(90,60,200,0.09) 0%, transparent 70%);
+  }
+
+  .wrap {
+    position:relative; z-index:1;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 52px 0 38px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 44px;
+  }
+  .lec-tag {
+    font-family: var(--f-mono);
+    font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--purple); background: var(--purple-dim);
+    border: 1px solid var(--border-hi);
+    padding: 4px 12px; border-radius: 2px;
+    display: inline-block; margin-bottom: 18px;
+  }
+  h1 {
+    font-family: var(--f-display);
+    font-size: clamp(2rem,4vw,3.1rem);
+    font-weight: 400; line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+  h1 em { font-style:italic; color: var(--purple-light); }
+  .subtitle {
+    font-family: var(--f-mono);
+    font-size: 13px; color: var(--text-dim);
+    margin-top: 12px; letter-spacing: .03em;
+    line-height: 1.6;
+  }
+
+  /* ── CATEGORY FILTER ── */
+  .cat-row {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .cat-btn {
+    font-family: var(--f-mono);
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--text-dim);
+    cursor: pointer; transition: all .18s; user-select: none;
+  }
+  .cat-btn:hover { border-color: var(--border-hi); color: var(--text); }
+  .cat-btn.active { color: #000; border-color: transparent; }
+  .cat-btn[data-cat="all"].active    { background: var(--purple); }
+  .cat-btn[data-cat="quad"].active   { background: var(--teal); }
+  .cat-btn[data-cat="smooth"].active { background: var(--sky); }
+  .cat-btn[data-cat="nonsmooth"].active { background: var(--amber); }
+  .cat-btn[data-cat="nonconvex"].active { background: var(--rose); }
+
+  /* ── FUNCTION BUTTONS ── */
+  .fn-scroll {
+    display: flex; gap: 7px; flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .fn-btn {
+    font-family: var(--f-mono);
+    font-size: 11px; letter-spacing: .04em;
+    padding: 7px 14px; border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--text-dim);
+    cursor: pointer; transition: all .18s; user-select: none;
+    white-space: nowrap;
+  }
+  .fn-btn:hover { border-color: var(--border-hi); color: var(--text); }
+  .fn-btn.active {
+    background: var(--purple); color: #fff;
+    border-color: transparent;
+  }
+  .fn-btn.hidden { display: none; }
+
+  /* ── STATUS CARDS ── */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  @media(max-width:900px) { .status-grid { grid-template-columns: repeat(3,1fr); } }
+  @media(max-width:600px) { .status-grid { grid-template-columns: repeat(2,1fr); } }
+
+  .status-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    position: relative; overflow: hidden;
+    transition: border-color .18s;
+  }
+  .status-card:hover { border-color: var(--border-hi); }
+  .status-card::before {
+    content: ''; position: absolute;
+    top:0; left:0; right:0; height:2px;
+    background: var(--purple);
+    opacity: .4;
+  }
+  .sc-label {
+    font-family: var(--f-mono);
+    font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 8px;
+  }
+  .sc-val {
+    font-family: var(--f-display);
+    font-size: 1.15rem; font-weight: 400;
+    margin-bottom: 4px;
+  }
+  .sc-val.yes { color: var(--green); }
+  .sc-val.no  { color: var(--rose); }
+  .sc-detail {
+    font-family: var(--f-mono);
+    font-size: 10px; color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media(max-width:700px) { .chart-grid { grid-template-columns:1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 20px;
+    position: relative; overflow: hidden;
+  }
+  .chart-card::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:2px;
+  }
+  .chart-card.main-card::before  { background: linear-gradient(90deg,var(--purple),transparent); }
+  .chart-card.hess-card::before  { background: linear-gradient(90deg,var(--amber),transparent); }
+
+  .chart-title {
+    font-family: var(--f-mono);
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 14px;
+  }
+  .chart-wrap {
+    position: relative; height: 230px;
+  }
+
+  /* ── EXPLANATION ── */
+  .explanation {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    position: relative; overflow: hidden;
+    margin-bottom: 40px;
+  }
+  .explanation::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg,rgba(124,109,250,.5),transparent);
+  }
+  .exp-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .exp-fn-name {
+    font-family: var(--f-display);
+    font-size: 1.1rem; color: var(--purple-light);
+  }
+  .exp-body {
+    font-family: var(--f-mono);
+    font-size: 12px; color: var(--text-dim);
+    line-height: 1.8;
+  }
+  .exp-body strong { color: var(--text); font-weight: 500; }
+  .exp-formula {
+    font-family: var(--f-mono); font-size: 11px;
+    color: var(--purple-light);
+    background: rgba(0,0,0,.3); border: 1px solid var(--border);
+    border-radius: 3px; padding: 8px 14px;
+    margin: 10px 0; line-height: 1.6;
+  }
+
+  /* ── PROPERTY MATRIX TABLE ── */
+  .matrix-section {
+    margin-top: 8px;
+  }
+  .matrix-title {
+    font-family: var(--f-display);
+    font-size: 1.3rem; font-weight: 400;
+    margin-bottom: 6px;
+  }
+  .matrix-sub {
+    font-family: var(--f-mono);
+    font-size: 11px; color: var(--text-muted);
+    margin-bottom: 18px;
+  }
+  .matrix-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-family: var(--f-mono); font-size: 11px;
+  }
+  thead tr {
+    border-bottom: 1px solid var(--border-hi);
+  }
+  th {
+    padding: 10px 12px;
+    text-align: center;
+    font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-muted); font-weight: 500;
+    background: var(--card2);
+  }
+  th:first-child { text-align: left; min-width: 160px; }
+  tbody tr {
+    border-bottom: 1px solid rgba(120,100,255,0.07);
+    transition: background .15s;
+    cursor: pointer;
+  }
+  tbody tr:hover { background: rgba(124,109,250,0.07); }
+  tbody tr.active-row { background: rgba(124,109,250,0.12); }
+  td {
+    padding: 9px 12px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  td:first-child {
+    text-align: left;
+    color: var(--text);
+    letter-spacing: .02em;
+  }
+  .cell-yes { color: var(--green); font-weight: 500; }
+  .cell-no  { color: var(--rose); font-weight: 500; }
+  .cell-cond { color: var(--amber); font-weight: 500; }
+  .cat-chip {
+    display: inline-block;
+    font-size: 8px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 1px 7px; border-radius: 2px; border: 1px solid;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .chip-quad     { color:var(--teal);  border-color:rgba(45,212,191,.35); background:rgba(45,212,191,.07); }
+  .chip-smooth   { color:var(--sky);   border-color:rgba(56,189,248,.35); background:rgba(56,189,248,.07); }
+  .chip-nonsmooth{ color:var(--amber); border-color:rgba(245,158,11,.35); background:rgba(245,158,11,.07); }
+  .chip-nonconvex{ color:var(--rose);  border-color:rgba(244,63,94,.35);  background:rgba(244,63,94,.07); }
+
+  /* divider */
+  hr { border:none; border-top:1px solid var(--border); margin: 36px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="lec-tag">Optimization Theory · Property Matrix</div>
+  <h1>Function <em>Property</em> Matrix</h1>
+  <p class="subtitle">
+    Strong convexity · L-smoothness · Lipschitz gradient · Lipschitz function · Convexity<br>
+    Select any function to see its charts, curvature, and convergence implications
+  </p>
+</header>
+
+<!-- CATEGORY FILTER -->
+<div class="cat-row">
+  <button class="cat-btn active" data-cat="all">All functions</button>
+  <button class="cat-btn" data-cat="quad">Quadratic family</button>
+  <button class="cat-btn" data-cat="smooth">Smooth nonquadratic</button>
+  <button class="cat-btn" data-cat="nonsmooth">Nonsmooth convex</button>
+  <button class="cat-btn" data-cat="nonconvex">Nonconvex</button>
+</div>
+
+<!-- FUNCTION SELECTOR BUTTONS -->
+<div class="fn-scroll" id="fn-buttons"></div>
+
+<!-- STATUS CARDS -->
+<div class="status-grid">
+  <div class="status-card">
+    <div class="sc-label">Convex</div>
+    <div class="sc-val" id="cvx-val">—</div>
+    <div class="sc-detail" id="cvx-det"></div>
+  </div>
+  <div class="status-card">
+    <div class="sc-label">Strongly Convex</div>
+    <div class="sc-val" id="sc-val">—</div>
+    <div class="sc-detail" id="sc-det"></div>
+  </div>
+  <div class="status-card">
+    <div class="sc-label">L-Smooth</div>
+    <div class="sc-val" id="ls-val">—</div>
+    <div class="sc-detail" id="ls-det"></div>
+  </div>
+  <div class="status-card">
+    <div class="sc-label">Lipschitz Gradient</div>
+    <div class="sc-val" id="lg-val">—</div>
+    <div class="sc-detail" id="lg-det"></div>
+  </div>
+  <div class="status-card">
+    <div class="sc-label">Lipschitz Function</div>
+    <div class="sc-val" id="lf-val">—</div>
+    <div class="sc-detail" id="lf-det"></div>
+  </div>
+</div>
+
+<!-- CHARTS -->
+<div class="chart-grid">
+  <div class="chart-card main-card">
+    <div class="chart-title">// f(x) and f′(x)</div>
+    <div class="chart-wrap"><canvas id="chartMain"></canvas></div>
+  </div>
+  <div class="chart-card hess-card">
+    <div class="chart-title">// f″(x) — curvature</div>
+    <div class="chart-wrap"><canvas id="chartHess"></canvas></div>
+  </div>
+</div>
+
+<!-- EXPLANATION -->
+<div class="explanation">
+  <div class="exp-header">
+    <div class="exp-fn-name" id="exp-name"></div>
+  </div>
+  <div class="exp-body" id="exp-body"></div>
+</div>
+
+<hr>
+
+<!-- PROPERTY MATRIX TABLE -->
+<div class="matrix-section">
+  <div class="matrix-title">Full Property Matrix</div>
+  <div class="matrix-sub">// click any row to select that function above · ✓ = holds globally · ⚡ = holds on bounded domain · ✗ = fails</div>
+  <div class="matrix-wrap">
+    <table id="prop-table">
+      <thead>
+        <tr>
+          <th>Function</th>
+          <th>Convex</th>
+          <th>Strongly Convex</th>
+          <th>L-Smooth</th>
+          <th>Lipschitz Grad</th>
+          <th>Lipschitz fn</th>
+          <th>GD Convergence</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════
+const EXAMPLES = [
+  // ── Quadratic family ──
+  {
+    id: 0, cat: 'quad',
+    name: 'f(x) = x²',
+    f:   x => x*x,
+    df:  x => 2*x,
+    ddf: x => 2,
+    range: [-3, 3],
+    convex:       { v: 'yes', d: 'f″ = 2 > 0 everywhere' },
+    sc:           { v: 'yes', d: 'μ = 2' },
+    ls:           { v: 'yes', d: 'L = 2' },
+    lg:           { v: 'yes', d: 'L = 2' },
+    lf:           { v: 'no',  d: '∇f = 2x unbounded' },
+    gd:           'Linear: (1 − μ/L)ᵏ = 0',
+    explanation: `<strong>The canonical example.</strong> f(x) = x² satisfies all curvature-based properties with μ = L = 2. Condition number κ = L/μ = 1 — the theoretical ideal. GD with η = 1/L = 0.5 converges in a <em>single step</em> from any starting point.<br><br>
+    <div class="exp-formula">f(y) = f(x) + 2x(y−x) + (2/2)(y−x)² — exact quadratic, upper = lower bound</div>
+    <strong>Why not Lipschitz:</strong> f is not globally Lipschitz because ∇f(x) = 2x grows without bound. On any bounded interval [−R,R] it is Lipschitz with G = 2R.`,
+  },
+  {
+    id: 1, cat: 'quad',
+    name: 'f(x) = ½x²',
+    f:   x => 0.5*x*x,
+    df:  x => x,
+    ddf: x => 1,
+    range: [-3, 3],
+    convex: { v:'yes', d:'f″ = 1 > 0' },
+    sc:     { v:'yes', d:'μ = 1' },
+    ls:     { v:'yes', d:'L = 1, η = 1 safe' },
+    lg:     { v:'yes', d:'L = 1' },
+    lf:     { v:'no',  d:'∇f = x unbounded' },
+    gd:     'Linear: κ = 1, one step',
+    explanation: `<strong>Unit quadratic.</strong> μ = L = 1, so κ = 1. GD with η = 1 solves exactly in one step. Often used as the prototypical L-smooth + SC function to verify algorithm theory. Squared loss without scaling.`,
+  },
+  {
+    id: 2, cat: 'quad',
+    name: 'f(x) = x² + 5x',
+    f:   x => x*x + 5*x,
+    df:  x => 2*x + 5,
+    ddf: x => 2,
+    range: [-5, 2],
+    convex: { v:'yes', d:'f″ = 2 > 0' },
+    sc:     { v:'yes', d:'μ = 2 (shift doesn\'t affect curvature)' },
+    ls:     { v:'yes', d:'L = 2' },
+    lg:     { v:'yes', d:'L = 2' },
+    lf:     { v:'no',  d:'∇f = 2x+5 unbounded' },
+    gd:     'Linear: same as x², κ=1',
+    explanation: `<strong>Shifted quadratic.</strong> Adding a linear term 5x doesn't change curvature: f″ = 2 everywhere. Strong convexity and L-smoothness are curvature properties — they are <em>translation-invariant</em>. The minimizer shifts to x* = −5/2 but convergence rate is identical to f(x) = x².`,
+  },
+  {
+    id: 3, cat: 'quad',
+    name: 'f(x) = x⁴',
+    f:   x => x**4,
+    df:  x => 4*x**3,
+    ddf: x => 12*x**2,
+    range: [-2, 2],
+    convex: { v:'yes', d:'f″ = 12x² ≥ 0' },
+    sc:     { v:'no',  d:'f″(0) = 0 — curvature vanishes' },
+    ls:     { v:'cond', d:'L = 48 on [−2,2]' },
+    lg:     { v:'cond', d:'L = 48 on [−2,2]' },
+    lf:     { v:'no',  d:'f′ = 4x³ unbounded' },
+    gd:     'Sublinear near 0 (no SC)',
+    explanation: `<strong>Quartic: smooth but not strongly convex.</strong> f″(x) = 12x² collapses to 0 at the origin, violating μ-SC. On [−2,2], L = 12·4 = 48, giving a large L. GD with η = 1/48 converges, but slows dramatically near the flat bottom — no linear rate.<br><br>
+    <div class="exp-formula">f″(0) = 0 ⟹ ∄ μ > 0: f(y) ≥ f(x) + f′(x)(y−x) + (μ/2)(y−x)²</div>
+    Classic example showing smoothness ≠ strong convexity.`,
+  },
+
+  // ── Smooth nonquadratic ──
+  {
+    id: 4, cat: 'smooth',
+    name: 'f(x) = eˣ',
+    f:   x => Math.exp(x),
+    df:  x => Math.exp(x),
+    ddf: x => Math.exp(x),
+    range: [-2, 2],
+    convex: { v:'yes', d:'f″ = eˣ > 0' },
+    sc:     { v:'no',  d:'f″→0 as x→−∞' },
+    ls:     { v:'cond', d:'L = e² ≈ 7.4 on [−2,2]' },
+    lg:     { v:'cond', d:'same as L-smooth' },
+    lf:     { v:'no',  d:'eˣ unbounded' },
+    gd:     'Converges on compact domain',
+    explanation: `<strong>Exponential: domain-dependent properties.</strong> f″(x) = eˣ > 0 always — convex everywhere. On [−2,2]: L = e² ≈ 7.4, μ = e⁻² ≈ 0.135, so κ ≈ 55. But on all of ℝ, no single μ works since f″→0 as x→−∞, and no single L works since f″→∞.<br><br>
+    <div class="exp-formula">On [a,b]: μ = eᵃ, L = eᵇ, κ = e^(b−a)</div>
+    Key lesson: always specify the domain when claiming L-smoothness or SC.`,
+  },
+  {
+    id: 5, cat: 'smooth',
+    name: 'f(x) = log(1+eˣ)',
+    f:   x => Math.log(1+Math.exp(x)),
+    df:  x => Math.exp(x)/(1+Math.exp(x)),
+    ddf: x => { const e=Math.exp(x); return e/((1+e)**2); },
+    range: [-6, 6],
+    convex: { v:'yes', d:'f″ = σ(x)(1−σ(x)) > 0' },
+    sc:     { v:'no',  d:'f″→0 as x→±∞' },
+    ls:     { v:'yes', d:'L = 1/4 (global maximum of f″)' },
+    lg:     { v:'yes', d:'L = 1/4' },
+    lf:     { v:'yes', d:'G = 1 (output bounded in (0,∞))' },
+    gd:     'O(1/k), fast constant L=1/4',
+    explanation: `<strong>Softplus — smooth ReLU approximation.</strong> f″(x) = σ(x)·(1−σ(x)) where σ is sigmoid. This is maximized at x=0 giving f″(0) = 1/4, so L = 1/4 globally — an excellent constant. However f″→0 at ±∞, so no SC.<br><br>
+    <div class="exp-formula">max_x f″(x) = 1/4 at x=0 ⟹ L = 1/4 globally</div>
+    Lipschitz as a function: output grows like x for large x, but gradient ∇f = σ(x) ∈ (0,1), so G = 1.`,
+  },
+  {
+    id: 6, cat: 'smooth',
+    name: 'f(x) = x² − log(x)',
+    f:   x => x*x - Math.log(x),
+    df:  x => 2*x - 1/x,
+    ddf: x => 2 + 1/(x*x),
+    range: [0.1, 3],
+    convex: { v:'yes', d:'f″ = 2+1/x² > 0' },
+    sc:     { v:'yes', d:'μ = 2 (lower bound on f″)' },
+    ls:     { v:'no',  d:'f″ = 2+1/x²→∞ as x→0⁺' },
+    lg:     { v:'no',  d:'No finite L on (0,∞)' },
+    lf:     { v:'no',  d:'f→∞ at boundaries' },
+    gd:     'Needs adaptive step size near 0',
+    explanation: `<strong>Log-barrier + quadratic.</strong> The log term creates a natural barrier: f→∞ as x→0⁺. f″(x) = 2 + 1/x² ≥ 2, so SC with μ = 2. But f″→∞ near 0, so L-smoothness fails — no finite L bounds the Hessian. <br><br>
+    <div class="exp-formula">f″(x) = 2 + 1/x² ≥ 2 (SC ✓) but sup f″ = ∞ (L-smooth ✗)</div>
+    Interior-point methods handle this by staying away from x=0. Fixed-step GD would diverge near the barrier.`,
+  },
+  {
+    id: 7, cat: 'smooth',
+    name: 'f(x) = x·log(x)',
+    f:   x => x > 0 ? x*Math.log(x) : Infinity,
+    df:  x => x > 0 ? Math.log(x)+1 : -Infinity,
+    ddf: x => x > 0 ? 1/x : Infinity,
+    range: [0.05, 4],
+    convex: { v:'yes', d:'f″ = 1/x > 0 on (0,∞)' },
+    sc:     { v:'no',  d:'f″ = 1/x → 0 as x → ∞' },
+    ls:     { v:'no',  d:'f″ = 1/x → ∞ as x → 0⁺' },
+    lg:     { v:'no',  d:'Hessian unbounded near 0' },
+    lf:     { v:'no',  d:'f′ = log(x)+1 unbounded' },
+    gd:     'Needs barrier/proximal method',
+    explanation: `<strong>Negative entropy (KL building block).</strong> Used in KL divergence and entropy regularization in RL/bandit algorithms. f″ = 1/x — convex but curvature collapses at ∞ (no SC) and explodes at 0 (no L-smooth).<br><br>
+    <div class="exp-formula">min at x = 1/e, f(1/e) = −1/e</div>
+    Bregman divergence built from this function: D_f(x,y) = x log(x/y) − x + y.`,
+  },
+  {
+    id: 8, cat: 'smooth',
+    name: 'f(x) = sin(x)+0.1x²',
+    f:   x => Math.sin(x) + 0.1*x*x,
+    df:  x => Math.cos(x) + 0.2*x,
+    ddf: x => -Math.sin(x) + 0.2,
+    range: [-8, 8],
+    convex: { v:'no',  d:'f″ = 0.2−sin(x) < 0 when sin(x)>0.2' },
+    sc:     { v:'no',  d:'Multiple local minima' },
+    ls:     { v:'yes', d:'L = 1.2 (max|f″| = |0.2+1|)' },
+    lg:     { v:'yes', d:'L = 1.2' },
+    lf:     { v:'no',  d:'0.1x² term grows' },
+    gd:     'Converges to local min only',
+    explanation: `<strong>L-smooth but nonconvex.</strong> The quadratic 0.1x² regularizes the sine to make f″ bounded in [−0.8, 1.2], giving L = 1.2 globally. Yet f is not convex — multiple local minima exist. GD converges to a stationary point (∇f=0), not necessarily the global min.<br><br>
+    <div class="exp-formula">GD guarantee (nonconvex + L-smooth): min_k ‖∇f(xₖ)‖² ≤ O(1/k)</div>
+    Models the loss landscape of regularized neural networks.`,
+  },
+
+  // ── Nonsmooth convex ──
+  {
+    id: 9, cat: 'nonsmooth',
+    name: 'f(x) = |x|',
+    f:   x => Math.abs(x),
+    df:  x => x > 0 ? 1 : x < 0 ? -1 : 0,
+    ddf: x => 0,
+    range: [-3, 3],
+    convex: { v:'yes', d:'Chord above curve everywhere' },
+    sc:     { v:'no',  d:'No strict curvature, flat region' },
+    ls:     { v:'no',  d:'Not differentiable at x=0' },
+    lg:     { v:'no',  d:'Gradient discontinuous at 0' },
+    lf:     { v:'yes', d:'G = 1 (|f(x)−f(y)| ≤ |x−y|)' },
+    gd:     'Subgradient: O(G·R/√k)',
+    explanation: `<strong>Prototype nonsmooth convex.</strong> f(x) = |x| is convex (chord lies above) and Lipschitz with G = 1 (max |∂f|). Not differentiable at x=0 — the subdifferential is ∂f(0) = [−1,1]. Not SC: no curvature anywhere.<br><br>
+    <div class="exp-formula">∂f(x) = { 1 } if x>0,  {−1} if x<0,  [−1,1] if x=0</div>
+    <strong>Algorithm:</strong> Proximal operator prox_{η|·|}(v) = sign(v)·max(|v|−η, 0) — soft thresholding. Foundation of LASSO.`,
+  },
+  {
+    id: 10, cat: 'nonsmooth',
+    name: 'f(x) = max(0, x)',
+    f:   x => Math.max(0,x),
+    df:  x => x > 0 ? 1 : 0,
+    ddf: x => 0,
+    range: [-3, 3],
+    convex: { v:'yes', d:'Max of two linear functions' },
+    sc:     { v:'no',  d:'Zero everywhere left of 0' },
+    ls:     { v:'no',  d:'Kink at x=0' },
+    lg:     { v:'no',  d:'Gradient jumps at 0' },
+    lf:     { v:'yes', d:'G = 1 (slope ∈ {0,1})' },
+    gd:     'Subgradient or proximal',
+    explanation: `<strong>ReLU activation.</strong> Max of two affine functions (0 and x) — convex by construction. G = 1 Lipschitz. The kink at x=0 prevents L-smoothness. ∂f(0) = [0,1].<br><br>
+    <div class="exp-formula">prox_{η·f}(v) = { v if v ≥ 0;  0 if −η ≤ v ≤ 0;  v+η if v ≤ −η }</div>
+    In deep learning: used directly as activation. In optimization: composed to form piecewise linear objectives in LP/QP.`,
+  },
+  {
+    id: 11, cat: 'nonsmooth',
+    name: 'f(x) = max(x, 2x−1)',
+    f:   x => Math.max(x, 2*x-1),
+    df:  x => x >= 1 ? 2 : 1,
+    ddf: x => 0,
+    range: [-2, 3],
+    convex: { v:'yes', d:'Max of affines is convex' },
+    sc:     { v:'no',  d:'Piecewise linear: zero curvature' },
+    ls:     { v:'no',  d:'Kink at x=1' },
+    lg:     { v:'no',  d:'Gradient jumps at x=1' },
+    lf:     { v:'yes', d:'G = 2 (max slope)' },
+    gd:     'Subgradient: O(4R²/k) = O(1/k)',
+    explanation: `<strong>Max of affine functions.</strong> Slope is 1 for x < 1 and 2 for x > 1. Kink at x=1 where ∂f ∈ [1,2]. Convex (max of affines always is), Lipschitz G = 2, but no smoothness.<br><br>
+    <div class="exp-formula">Subgradient at x=1: any g ∈ [1,2] is valid, choose g = 2x−1 's gradient = 2</div>
+    Piecewise-linear objectives appear in: SVM, LP duals, cutting-plane methods.`,
+  },
+  {
+    id: 12, cat: 'nonsmooth',
+    name: 'f(x) = |x| + x²',
+    f:   x => Math.abs(x) + x*x,
+    df:  x => (x>0?1:-1) + 2*x,
+    ddf: x => 2,
+    range: [-2, 2],
+    convex: { v:'yes', d:'Sum of convex functions' },
+    sc:     { v:'yes', d:'μ = 2 (from x² part)' },
+    ls:     { v:'no',  d:'Kink at 0 (from |x| part)' },
+    lg:     { v:'no',  d:'Gradient discontinuous at 0' },
+    lf:     { v:'yes', d:'G = 3 on [−2,2]' },
+    gd:     'Proximal GD; prox = soft-thresh + shift',
+    explanation: `<strong>Elastic net structure.</strong> f = |x| + x² combines ℓ1 (sparsity) and ℓ2 (smoothing). The x² gives μ = 2 strong convexity (SC ✓) and unique minimizer. But |x| creates a kink at 0, so not L-smooth.<br><br>
+    <div class="exp-formula">prox_{η(|·|+·²)}(v) involves soft-thresholding the elastic-net</div>
+    Foundation of Elastic Net regularization (Zou & Hastie 2005). ISTA/FISTA applies here.`,
+  },
+
+  // ── Nonconvex ──
+  {
+    id: 13, cat: 'nonconvex',
+    name: 'f(x) = sin(x)',
+    f:   Math.sin,
+    df:  Math.cos,
+    ddf: x => -Math.sin(x),
+    range: [-7, 7],
+    convex: { v:'no',  d:'f″ = −sin(x) changes sign' },
+    sc:     { v:'no',  d:'Nonconvex' },
+    ls:     { v:'yes', d:'L = 1 (|f″| ≤ 1)' },
+    lg:     { v:'yes', d:'L = 1' },
+    lf:     { v:'yes', d:'G = 1 (|cos(x)| ≤ 1)' },
+    gd:     'Converges to stationary point, not global',
+    explanation: `<strong>L-smooth + Lipschitz, but nonconvex.</strong> f″(x) = −sin(x) ∈ [−1,1], so L = 1 and function is Lipschitz G = 1. Yet f is nonconvex — alternating convex and concave regions. GD finds a stationary point (∇f = cos(x) = 0 ⟹ x = π/2 + kπ), which could be a local min or max depending on init.<br><br>
+    <div class="exp-formula">Nonconvex GD: min_k ‖∇f(xₖ)‖² ≤ (f(x₀)−f*) · 2L/k</div>
+    Key example: being Lipschitz/smooth does NOT imply convexity.`,
+  },
+  {
+    id: 14, cat: 'nonconvex',
+    name: 'f(x) = x³',
+    f:   x => x**3,
+    df:  x => 3*x**2,
+    ddf: x => 6*x,
+    range: [-2, 2],
+    convex: { v:'no',  d:'f″ = 6x < 0 for x<0' },
+    sc:     { v:'no',  d:'No global lower curvature bound' },
+    ls:     { v:'cond', d:'L = 12 on [−2,2]' },
+    lg:     { v:'cond', d:'L = 12 on [−2,2]' },
+    lf:     { v:'no',  d:'f′ = 3x² unbounded' },
+    gd:     'Diverges — no global min',
+    explanation: `<strong>No global minimum.</strong> f(x) = x³ is convex for x > 0 and concave for x < 0 — not globally convex. f → −∞ as x→−∞, so no global minimizer exists. GD diverges. The inflection at x=0 separates the two regimes.<br><br>
+    <div class="exp-formula">f″(x) = 6x: positive (convex) for x>0, negative (concave) for x<0</div>
+    On [−2,2]: L-smooth with L = 12, but global use is dangerous. Classic example in first-order method analysis of what fails without convexity.`,
+  },
+  {
+    id: 15, cat: 'nonconvex',
+    name: 'f(x) = x⁴ − 4x²',
+    f:   x => x**4 - 4*x**2,
+    df:  x => 4*x**3 - 8*x,
+    ddf: x => 12*x**2 - 8,
+    range: [-2.5, 2.5],
+    convex: { v:'no',  d:'f″ < 0 near x=0' },
+    sc:     { v:'no',  d:'Multiple local minima' },
+    ls:     { v:'cond', d:'L ≈ 67 on [−2.5,2.5]' },
+    lg:     { v:'cond', d:'L ≈ 67' },
+    lf:     { v:'no',  d:'Gradient grows as 4x³' },
+    gd:     'Two local minima at x = ±√2',
+    explanation: `<strong>Double-well potential.</strong> The canonical nonconvex landscape with two symmetric local minima at x = ±√2 and a local maximum/saddle at x = 0. f″ = 12x² − 8 < 0 for |x| < √(2/3), creating the nonconvex region.<br><br>
+    <div class="exp-formula">Local minima: x* = ±√2, f(±√2) = −4.  Saddle: x=0, f(0)=0</div>
+    GD with η < 1/L converges to whichever basin of attraction contains x₀. Models energy landscapes in physics and non-convex ML losses.`,
+  },
+  {
+    id: 16, cat: 'nonconvex',
+    name: 'f(x) = x·sin(x)',
+    f:   x => x*Math.sin(x),
+    df:  x => Math.sin(x) + x*Math.cos(x),
+    ddf: x => 2*Math.cos(x) - x*Math.sin(x),
+    range: [-8, 8],
+    convex: { v:'no',  d:'f″ oscillates, often negative' },
+    sc:     { v:'no',  d:'Many local minima' },
+    ls:     { v:'no',  d:'|f″| grows with |x|' },
+    lg:     { v:'no',  d:'Hessian unbounded' },
+    lf:     { v:'no',  d:'Gradient ≈ sin(x)+x·cos(x) grows' },
+    gd:     'Unstable without small/adaptive η',
+    explanation: `<strong>Oscillatory growth — gradient explosion model.</strong> f″(x) = 2cos(x) − x·sin(x) grows in magnitude as |x| increases. Both Lipschitz conditions fail globally. Gradient descent with a fixed step diverges unless x₀ is very close to a local minimum.<br><br>
+    <div class="exp-formula">|f″(x)| can grow as O(|x|) — no global L</div>
+    Models gradient explosion in RNNs: gradients oscillate and grow along the trajectory. Solution: gradient clipping, which artificially enforces a Lipschitz bound G.`,
+  },
+];
+
+// ══════════════════════════════════════════════════════════
+// CHARTS — Chart.js with dark theme colors
+// ══════════════════════════════════════════════════════════
+const DARK = {
+  grid:   'rgba(120,100,255,0.1)',
+  tick:   '#5a5578',
+  text:   '#9994b8',
+};
+function chartDefaults(ctx) {
+  return {
+    type: 'line',
+    data: { datasets: [] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 250 },
+      plugins: {
+        legend: {
+          display: true, position: 'top',
+          labels: { boxWidth: 10, padding: 10, color: '#9994b8', font: { family: "'DM Mono',monospace", size: 10 } }
+        }
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          grid: { color: DARK.grid },
+          ticks: { color: DARK.tick, font: { family: "'DM Mono',monospace", size: 9 } },
+          title: { display: true, text: 'x', color: DARK.text, font: { family: "'DM Mono',monospace", size: 9 } }
+        },
+        y: {
+          grid: { color: DARK.grid },
+          ticks: { color: DARK.tick, font: { family: "'DM Mono',monospace", size: 9 } },
+          title: { display: true, text: 'value', color: DARK.text, font: { family: "'DM Mono',monospace", size: 9 } }
+        }
+      }
+    }
+  };
+}
+
+const ctxMain = document.getElementById('chartMain').getContext('2d');
+const ctxHess = document.getElementById('chartHess').getContext('2d');
+
+const cfgMain = chartDefaults(ctxMain);
+cfgMain.data.datasets = [
+  { label: 'f(x)',  data: [], borderColor: '#7c6dfa', backgroundColor: 'rgba(124,109,250,0.08)', borderWidth: 2.5, pointRadius: 0, fill: true },
+  { label: "f'(x)", data: [], borderColor: '#2dd4bf', borderWidth: 1.8, borderDash: [5,3], pointRadius: 0, fill: false }
+];
+
+const cfgHess = chartDefaults(ctxHess);
+cfgHess.data.datasets = [
+  { label: "f''(x)", data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.12)', borderWidth: 2.5, pointRadius: 0, fill: true }
+];
+cfgHess.options.scales.y.title.text = "f''(x)";
+
+const chartMain = new Chart(ctxMain, cfgMain);
+const chartHess = new Chart(ctxHess, cfgHess);
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function genData(fn, range, N=300) {
+  const pts = [], step=(range[1]-range[0])/N;
+  for (let i=0;i<=N;i++) {
+    const x = range[0]+i*step, y=fn(x);
+    if (isFinite(y)&&!isNaN(y)) pts.push({x,y});
+  }
+  return pts;
+}
+
+function clampData(data, yMin, yMax) {
+  return data.map(p => ({x:p.x, y:Math.max(yMin,Math.min(yMax,p.y))}));
+}
+
+const V_LABELS = { yes:'✓ Yes', no:'✗ No', cond:'⚡ Bounded domain' };
+const V_CLASS  = { yes:'yes',   no:'no',   cond:'cond' };
+
+function setStatus(idVal, idDet, prop) {
+  const el = document.getElementById(idVal);
+  el.textContent = V_LABELS[prop.v] || '—';
+  el.className = 'sc-val ' + (V_CLASS[prop.v] || '');
+  document.getElementById(idDet).textContent = prop.d || '';
+}
+
+// ══════════════════════════════════════════════════════════
+// SHOW EXAMPLE
+// ══════════════════════════════════════════════════════════
+let activeId = 0;
+
+function showExample(id) {
+  activeId = id;
+  const ex = EXAMPLES.find(e => e.id === id);
+  if (!ex) return;
+
+  // Update fn buttons
+  document.querySelectorAll('.fn-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.id) === id);
+  });
+
+  // Update table row
+  document.querySelectorAll('#table-body tr').forEach(r => {
+    r.classList.toggle('active-row', parseInt(r.dataset.id) === id);
+  });
+
+  // Status cards
+  setStatus('cvx-val','cvx-det', ex.convex);
+  setStatus('sc-val', 'sc-det',  ex.sc);
+  setStatus('ls-val', 'ls-det',  ex.ls);
+  setStatus('lg-val', 'lg-det',  ex.lg);
+  setStatus('lf-val', 'lf-det',  ex.lf);
+
+  // Charts
+  const fData  = genData(ex.f,   ex.range);
+  const dfData = genData(ex.df,  ex.range);
+  const ddfData= genData(ex.ddf, ex.range);
+
+  // Auto-scale y for main chart
+  const allY = [...fData,...dfData].map(p=>p.y).filter(isFinite);
+  const yMin = Math.max(Math.min(...allY)-0.5, -20);
+  const yMax = Math.min(Math.max(...allY)+0.5,  40);
+
+  chartMain.data.datasets[0].data = clampData(fData,  yMin, yMax);
+  chartMain.data.datasets[1].data = clampData(dfData, yMin, yMax);
+  chartMain.options.scales.x.min = ex.range[0];
+  chartMain.options.scales.x.max = ex.range[1];
+  chartMain.options.scales.y.min = yMin;
+  chartMain.options.scales.y.max = yMax;
+  chartMain.update();
+
+  // Auto-scale hessian
+  const ddfY = ddfData.map(p=>p.y).filter(isFinite);
+  const hMin = Math.max(Math.min(...ddfY)*1.1 || -2, -10);
+  const hMax = Math.min(Math.max(...ddfY)*1.2 || 2,   60);
+  chartHess.data.datasets[0].data = clampData(ddfData, hMin, hMax);
+  chartHess.options.scales.x.min = ex.range[0];
+  chartHess.options.scales.x.max = ex.range[1];
+  chartHess.options.scales.y.min = hMin;
+  chartHess.options.scales.y.max = hMax;
+  chartHess.update();
+
+  // Explanation
+  document.getElementById('exp-name').textContent = ex.name;
+  document.getElementById('exp-body').innerHTML = ex.explanation;
+}
+
+// ══════════════════════════════════════════════════════════
+// BUILD UI
+// ══════════════════════════════════════════════════════════
+const CHIP_CLASS = { quad:'chip-quad', smooth:'chip-smooth', nonsmooth:'chip-nonsmooth', nonconvex:'chip-nonconvex' };
+const CAT_LABEL  = { quad:'Quadratic', smooth:'Smooth', nonsmooth:'Nonsmooth', nonconvex:'Nonconvex' };
+
+function buildButtons() {
+  const container = document.getElementById('fn-buttons');
+  container.innerHTML = '';
+  EXAMPLES.forEach(ex => {
+    const b = document.createElement('button');
+    b.className = 'fn-btn';
+    b.dataset.id  = ex.id;
+    b.dataset.cat = ex.cat;
+    b.textContent = ex.name;
+    b.addEventListener('click', () => showExample(ex.id));
+    container.appendChild(b);
+  });
+}
+
+function buildTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  EXAMPLES.forEach(ex => {
+    const tr = document.createElement('tr');
+    tr.dataset.id  = ex.id;
+    tr.dataset.cat = ex.cat;
+    function cell(prop) {
+      const cls = prop.v==='yes'?'cell-yes': prop.v==='no'?'cell-no':'cell-cond';
+      const sym = prop.v==='yes'?'✓': prop.v==='no'?'✗':'⚡';
+      return `<td class="${cls}" title="${prop.d}">${sym}</td>`;
+    }
+    tr.innerHTML = `
+      <td>${ex.name}<span class="cat-chip ${CHIP_CLASS[ex.cat]}">${CAT_LABEL[ex.cat]}</span></td>
+      ${cell(ex.convex)}${cell(ex.sc)}${cell(ex.ls)}${cell(ex.lg)}${cell(ex.lf)}
+      <td style="color:var(--text-dim);font-size:10px;">${ex.gd}</td>
+    `;
+    tr.addEventListener('click', () => showExample(ex.id));
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Category filter ──
+let activeCat = 'all';
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeCat = btn.dataset.cat;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat===activeCat));
+    // Filter fn buttons
+    document.querySelectorAll('.fn-btn').forEach(b => {
+      const match = activeCat==='all' || b.dataset.cat===activeCat;
+      b.classList.toggle('hidden', !match);
+    });
+    // Filter table rows
+    document.querySelectorAll('#table-body tr').forEach(r => {
+      const match = activeCat==='all' || r.dataset.cat===activeCat;
+      r.style.display = match ? '' : 'none';
+    });
+    // If active example is hidden, switch to first visible
+    const activeBtn = document.querySelector(`.fn-btn[data-id="${activeId}"]`);
+    if (activeBtn && activeBtn.classList.contains('hidden')) {
+      const first = document.querySelector('.fn-btn:not(.hidden)');
+      if (first) showExample(parseInt(first.dataset.id));
+    }
+  });
+});
+
+// ── Init ──
+buildButtons();
+buildTable();
+showExample(0);
+</script>
+</body>
+</html>
